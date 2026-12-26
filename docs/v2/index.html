@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>张豪全防.sh — 拆解工作台（重构版 UI）</title>
+  <meta name="description" content="张豪全防.sh 拆解工作台（重构版界面）：左侧视图导航 + 多面板切换，液态玻璃视觉，支持深浅色与玻璃参数调节。" />
+  <meta name="theme-color" content="#040b1c" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="stylesheet" href="../glass/glass.css" />
+  <link rel="stylesheet" href="./style.css" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('zhf-theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#stage">跳到内容区</a>
+
+  <!-- 全屏液态玻璃折射大底（复用上级 assets） -->
+  <div id="global-bg" class="global-bg" aria-hidden="true">
+    <picture class="global-bg__pic">
+      <source media="(min-width: 900px)" srcset="../assets/poster-horizontal.jpg" />
+      <img id="global-bg-img" src="../assets/poster-vertical.jpg" alt="" fetchpriority="high" decoding="async" />
+    </picture>
+    <picture class="global-bg__pic global-bg__pic--light">
+      <source media="(min-width: 900px)" srcset="../assets/bg-light-soft.jpg" />
+      <img id="global-bg-light-img" src="../assets/bg-light-soft-mobile.jpg" alt="" decoding="async" />
+    </picture>
+    <div class="global-bg__overlay"></div>
+  </div>
+
+  <!-- 应用外壳：左侧栏 + 右侧舞台 -->
+  <div class="app-shell" id="app-shell">
+
+    <!-- 左侧导航栏（桌面常驻，手机变抽屉） -->
+    <aside class="sidebar glass-surface" id="sidebar" aria-label="视图导航">
+      <div class="sidebar__brand">
+        <img src="../assets/logo.png" alt="张豪" width="44" height="44" class="brand-avatar" />
+        <div>
+          <strong>张豪全防<span class="accent">.sh</span></strong>
+          <small>拆解工作台 · 重构版</small>
+        </div>
+        <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="关闭侧边导航">✕</button>
+      </div>
+
+      <nav class="view-nav" id="view-nav" aria-label="工作台视图">
+        <button type="button" class="view-link is-active" data-view="overview" aria-current="page"><i class="view-code">01</i>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>总览与海报</span>
+        </button>
+        <button type="button" class="view-link" data-view="layers" aria-current="false"><i class="view-code">02</i>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+          <span>四层壳结构</span>
+        </button>
+        <button type="button" class="view-link" data-view="flow" aria-current="false"><i class="view-code">03</i>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 3v18M19 3v18M3 7h4M17 12h4M3 17h4"/></svg>
+          <span>行为链路</span>
+        </button>
+        <button type="button" class="view-link" data-view="specs" aria-current="false"><i class="view-code">04</i>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span>指纹与检测</span>
+        </button>
+        <button type="button" class="view-link" data-view="compare" aria-current="false"><i class="view-code">05</i>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v18M3 8h6M15 16h6"/><rect x="2" y="4" width="7" height="7" rx="1.5"/><rect x="15" y="13" width="7" height="7" rx="1.5"/></svg>
+          <span>原版 vs 净化对照</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__tools">
+        <a href="../index.html" class="back-old-link">← 返回旧版界面</a>
+        <div class="tool-row">
+          <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深浅色" title="切换深浅色">
+            <span class="theme-label">深色</span>
+          </button>
+          <button type="button" class="icon-btn" id="open-tuner-btn" aria-label="打开参数调节" title="液态玻璃参数调参">
+            <span>调参</span>
+          </button>
+          <button type="button" class="icon-btn" id="music-toggle" aria-label="开关背景音乐" aria-pressed="false" title="背景音乐（默认 40%）">
+            <span id="music-label">音乐:关</span>
+          </button>
+        </div>
+        <p class="sidebar__foot"><span class="hud-dot"></span> PURE STATIC / NO DEVICE EXEC</p>
+      </div>
+    </aside>
+
+    <!-- 右侧舞台 -->
+    <div class="stage-wrap">
+      <header class="topbar glass-surface">
+        <div class="topbar__left">
+          <button type="button" class="icon-btn mobile-only" id="sidebar-open" aria-label="打开侧边导航">☰</button>
+          <div class="crumb">
+            <div class="hud-status"><span class="hud-dot"></span><span>MODULE ACTIVE</span><span class="hud-sep">//</span><span>STATIC ANALYSIS</span></div>
+            <span class="crumb-current" id="crumb-current">总览与海报</span>
+            <small id="crumb-sub">张豪全防.sh · 闪存清理样本拆解</small>
+          </div>
+        </div>
+        <div class="topbar__meta">
+          <span class="meta-chip">ARM64 ELF</span>
+          <span class="meta-chip">4 层封装</span>
+          <span class="meta-chip meta-chip--hide-sm">22.7 MB 脱壳体积</span>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" tabindex="-1">
+
+        <!-- 视图 1：总览与海报 -->
+        <section class="view-panel is-active" id="view-overview" data-view-panel="overview" aria-label="总览与海报">
+          <div class="overview-hero">
+            <figure class="poster-hero glass-surface">
+              <div class="poster-hero__img">
+                <picture>
+                  <source media="(min-width: 900px)" srcset="../assets/poster-horizontal.jpg" />
+                  <img id="poster-main-img" src="../assets/poster-vertical.jpg" alt="张豪全防.sh 宣传海报" decoding="async" />
+                </picture>
+              </div>
+              <figcaption class="poster-hero__cap">
+                <span id="poster-mode-label">电脑端展示横版海报 · 点击可放大</span>
+                <div class="cap-btns">
+                  <button type="button" class="chip-btn is-active" id="poster-prev-btn" aria-pressed="true">横版</button>
+                  <button type="button" class="chip-btn" id="poster-next-btn" aria-pressed="false">竖版</button>
+                  <button type="button" class="chip-btn" id="open-poster-dialog">放大</button>
+                </div>
+              </figcaption>
+            </figure>
+
+            <div class="overview-brief">
+              <h1>张豪全防.sh<span class="accent">：</span>看着像工具，拆开是格机载荷</h1>
+              <p>海报写着“闪存清理专业团队、业内最强 C++ 全防”。纯静态拆解发现，它是一个 6.69 MB 的 <code>.sh</code> 外壳，套了 gzip、自解压桩和四层 NRV2E 压缩后，里面跑的是一个 22.7 MB 的 ARM64 C++ 程序。</p>
+              <p>这个 C++ 程序真正做的事，是遍历块设备写零擦除、读取支付宝实名和身份证、打包上传数据，然后关机。所谓的“C++ 全防”其实是 KernelPatch 内核补丁与反分析检查。</p>
+
+              <dl class="inline-metrics glass-surface">
+                <div><dt>外壳大小</dt><dd class="tabular-nums">6.69 MB</dd></div>
+                <div><dt>解包后</dt><dd class="tabular-nums">22.7 MB</dd></div>
+                <div><dt>还原明文</dt><dd class="tabular-nums">355 条</dd></div>
+                <div><dt>内嵌 ELF</dt><dd class="tabular-nums">2 个</dd></div>
+              </dl>
+
+              <div class="brief-links">
+                <button type="button" class="chip-btn is-active" data-go-view="layers">直接看四层壳怎么解 →</button>
+                <button type="button" class="chip-btn" data-go-view="compare">看原版和净化代码差在哪 →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-card glass-surface">
+            <h3 class="table-title">宣传话术逐条对照</h3>
+            <div class="table-scroll" role="region" aria-label="宣传话术对照表" tabindex="0">
+              <table class="spec-table">
+                <thead><tr><th>海报上的话</th><th>代码里实际对应的东西</th></tr></thead>
+                <tbody>
+                  <tr><td>全天候维护 · 稳定运行守护</td><td>多线程擦除任务调度、120 秒倒计时重启、异常日志写 <code>/dev/early_init_*.log</code></td></tr>
+                  <tr><td>C++ 核心驱动 · 内核级优化</td><td>内嵌 KernelPatch <code>apd</code> CLI，支持 <code>kp / su / sumgr / kpm</code>，加载 <code>.kpm</code> 内核补丁</td></tr>
+                  <tr><td>专业安全防护 · 权限与数据保护</td><td>只有白名单用户和作者自己的 SUPERKEY 会被保护；普通用户会被 <code>rm -rf /data/data</code></td></tr>
+                  <tr><td>极速缓存加速 · 响应更迅捷</td><td>没有任何缓存优化代码，唯一相关动作是关闭系统 ADB（<code>adb_enabled 0</code>）</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 2：四层壳 -->
+        <section class="view-panel" id="view-layers" data-view-panel="layers" hidden aria-label="四层壳结构">
+          <div class="panel-head">
+            <h2>四层壳结构</h2>
+            <p>依次剥开 makeself、自解压 ELF、四块 NRV2E 流和 MBA 字符串混淆。</p>
+          </div>
+          <div class="layer-workbench">
+            <div class="layer-rail" role="group" aria-label="选择封装层">
+              <button type="button" class="rail-item is-active" data-layer="0" aria-pressed="true"><b>L1</b><span>makeself Shell<small>第 46 行 tail + gzip</small></span></button>
+              <button type="button" class="rail-item" data-layer="1" aria-pressed="false"><b>L2</b><span>自解压 ELF 桩<small>openat + NRV2E</small></span></button>
+              <button type="button" class="rail-item" data-layer="2" aria-pressed="false"><b>L3</b><span>四块压缩流<small>拼接 22.7 MB ELF</small></span></button>
+              <button type="button" class="rail-item" data-layer="3" aria-pressed="false"><b>L4</b><span>字符串混淆<small>553 个 MBA 函数</small></span></button>
+            </div>
+            <div class="layer-stage glass-surface">
+              <div class="layer-stage__bar">
+                <div><span class="layer-tag" id="v2-ld-badge">LAYER 01</span><h3 id="v2-ld-title">makeself 自解压 Shell 外壳</h3></div>
+                <button type="button" class="chip-btn" id="copy-layer-code-btn">复制代码</button>
+              </div>
+              <dl class="kv-list" id="v2-ld-meta"></dl>
+              <p id="v2-ld-desc"></p>
+              <pre class="code-block"><code id="v2-ld-code"></code></pre>
+              <ul class="bullet-list" id="v2-ld-points"></ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 3：行为链路（步进器） -->
+        <section class="view-panel" id="view-flow" data-view-panel="flow" hidden aria-label="行为链路">
+          <div class="panel-head panel-head--split">
+            <div>
+              <h2>启动后的 5 步行为链</h2>
+              <p>点编号跳转，或用上一步 / 下一步逐段查看。右侧同步列出该步骤对应的函数与字符串证据。</p>
+            </div>
+            <div class="stepper-controls">
+              <button type="button" class="chip-btn" id="flow-prev">← 上一步</button>
+              <span class="step-indicator tabular-nums" id="flow-indicator">1 / 5</span>
+              <button type="button" class="chip-btn" id="flow-next">下一步 →</button>
+            </div>
+          </div>
+
+          <div class="flow-steps-bar" id="flow-steps-bar" role="group" aria-label="选择行为步骤">
+            <button type="button" class="flow-step-btn is-active" data-step="0"><b>01</b><span>环境检测</span></button>
+            <button type="button" class="flow-step-btn" data-step="1"><b>02</b><span>关 ADB / 内核模块</span></button>
+            <button type="button" class="flow-step-btn" data-step="2"><b>03</b><span>采集支付信息</span></button>
+            <button type="button" class="flow-step-btn" data-step="3"><b>04</b><span>远控上传</span></button>
+            <button type="button" class="flow-step-btn" data-step="4"><b>05</b><span>擦除与关机</span></button>
+          </div>
+
+          <div class="flow-detail-grid">
+            <article class="glass-surface flow-card">
+              <h3 id="flow-title">1. 环境检测与开关判断</h3>
+              <p id="flow-desc"></p>
+              <h4>触发后的动作</h4>
+              <p class="flow-outcome" id="flow-outcome"></p>
+            </article>
+            <article class="glass-surface flow-card flow-card--code">
+              <h3>二进制证据（VA / 字符串）</h3>
+              <pre class="code-block"><code id="flow-code"></code></pre>
+            </article>
+          </div>
+        </section>
+
+        <!-- 视图 4：指纹与检测 -->
+        <section class="view-panel" id="view-specs" data-view-panel="specs" hidden aria-label="指纹与检测">
+          <div class="panel-head">
+            <h2>文件指纹与特征检测</h2>
+            <p>点击哈希即可复制。右侧给出用于识别这个样本的具体文件和开关。</p>
+          </div>
+          <div class="specs-two-col">
+            <div class="glass-surface pad-card">
+              <h3>SHA-256 指纹</h3>
+              <ul class="hash-list">
+                <li><span class="hash-label">外层 .sh（6,685,295 B）</span><button type="button" class="hash-value" data-copy="C1A878014AA79FEE12A57B5EAB3176D2E5CBE73F659932D190EDF6BD8B1A203A">C1A878014AA79FEE12A57B5EAB3176D2E5CBE73F659932D190EDF6BD8B1A203A</button></li>
+                <li><span class="hash-label">Stage1 压缩壳 ELF（6,836,464 B）</span><button type="button" class="hash-value" data-copy="baa21fb0b7b971905e544d106acf2b8a76d820e91eec2a1ca9096279f8ae6086">baa21fb0b7b971905e544d106acf2b8a76d820e91eec2a1ca9096279f8ae6086</button></li>
+                <li><span class="hash-label">解包重组后 ELF（22,696,952 B，修复魔数）</span><button type="button" class="hash-value" data-copy="BF9D51FE102C3FA931E9049A15CBE265403CBE8D0608AF3DE82A9CF61CE22BAB">BF9D51FE102C3FA931E9049A15CBE265403CBE8D0608AF3DE82A9CF61CE22BAB</button></li>
+              </ul>
+              <h3 class="mt24">ELF 参数速查</h3>
+              <dl class="kv-list">
+                <div><dt>类型 / 机器</dt><dd>ET_EXEC / EM_AARCH64 (183)</dd></div>
+                <div><dt>入口 / main</dt><dd>0x480000 / 0x511d64</dd></div>
+                <div><dt>解释器</dt><dd>/system/bin/linker64</dd></div>
+                <div><dt>动态库依赖</dt><dd>libc libdl liblog libandroid libm libEGL libGLESv2/3</dd></div>
+              </dl>
+            </div>
+            <div class="glass-surface pad-card">
+              <h3>检测条件与作者开关文件</h3>
+              <div class="table-scroll" role="region" aria-label="检测与开关表" tabindex="0">
+                <table class="spec-table spec-table--tight">
+                  <thead><tr><th>类型</th><th>特征</th><th>结果</th></tr></thead>
+                  <tbody>
+                    <tr><td>跳过擦除</td><td><code>/data/linuxnhe/不要格机</code></td><td>只打印“[模拟] 验证通过”</td></tr>
+                    <tr><td>环境开关</td><td><code>/data/linuxnhe/不检查虚拟环境</code></td><td>跳过虚拟环境检测</td></tr>
+                    <tr><td>重定向开关</td><td><code>/data/linuxnhe/不检查重定向</code></td><td>跳过挂载重定向检测</td></tr>
+                    <tr><td>VPN 规避</td><td><code>/sys/class/net/tun0</code></td><td>退出或取消上传</td></tr>
+                    <tr><td>白名单</td><td><code>白名单用户，程序已自动退出</code></td><td>命中名单直接退出</td></tr>
+                    <tr><td>游戏识别</td><td><code>com.tencent.mf.uam</code> 等包名</td><td>配合触控模拟验证</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 视图 5：原版 vs 净化左右分栏对照 -->
+        <section class="view-panel" id="view-compare" data-view-panel="compare" hidden aria-label="原版与净化代码对照">
+          <div class="panel-head">
+            <h2>原版伪码 vs 净化工程</h2>
+            <p>作者只给了编译后的 ELF。左边是按反汇编函数边界整理的原版逻辑伪码，右边是已实测编译通过的净化 C++ 工程写法。</p>
+          </div>
+
+          <div class="compare-cols">
+            <div class="glass-surface compare-col">
+              <div class="compare-col__head"><strong>原版：orchestrator_main（VA 0x8634f0）</strong><span class="tag-warn">含擦除 / 窃取 / 上传</span></div>
+              <pre class="code-block code-block--tall"><code>// 按原 ELF 反汇编调用序列还原
+void orchestrator_main() {
+    // 1. 检查 tun0 VPN 与白名单
+    if (has_vpn() || in_whitelist()) exit(0);
+
+    // 2. 关闭系统 USB 调试（VA 0x519734）
+    system("settings put global adb_enabled 0");
+
+    // 3. 擦除所有非保护分区（VA 0x7da470）
+    //    内部用 umount + mmap + memset(0) 写零
+    wipe_all_partitions();               // bl 0x7da470
+
+    // 4. 采集支付宝实名、身份证、手机号、微信 GPS
+    //    采集主函数 VA 0x6bb8b4
+    auto report = collect_pay_info();    // bl 0x6bb8b4
+
+    // 5. 开线程通过静态 libcurl 上传文本与文件
+    pthread_create(&t1, NULL, report_device_info_task, NULL);
+    pthread_create(&t2, NULL, report_screenshot_task, NULL);
+
+    // 6. 删除应用数据并关机（VA 0x858754）
+    system("rm -rf /data/data &");
+    system("rm -rf /data/app &");
+    system("reboot -p");
+}</code></pre>
+            </div>
+
+            <div class="glass-surface compare-col">
+              <div class="compare-col__head"><strong>净化版：main（仓库 src/main.cpp）</strong><span class="tag-ok">已编译实测</span></div>
+              <pre class="code-block code-block--tall"><code>// 完整去除擦除、窃取与网络代码
+int main(int argc, char** argv) {
+    std::string out_path = argc > 1 ? argv[1] : "";
+
+    // 1. 只读公开系统信息（OS / 内核版本 / 架构 / CPU 线程）
+    //    位于 src/sysinfo.cpp
+    SystemOverview info = collect_system_overview();
+
+    // 2. 在本地格式化报告文本，不发起任何网络请求
+    std::string text = build_report_text(info);
+
+    // 3. 写文件前校验路径安全（report.cpp）
+    //    拒绝 /dev/ /proc/ /sys/ /system/ 与 ".."
+    std::string err;
+    if (!save_report_local(out_path, text, err)) {
+        std::fprintf(stderr, "保存报告失败: %s\n", err.c_str());
+        return 1;
+    }
+    return 0;
+}</code></pre>
+            </div>
+          </div>
+
+          <div class="table-card glass-surface mt24">
+            <h3 class="table-title">常见问题</h3>
+            <details class="faq-row" open>
+              <summary>这个脚本在 Windows 电脑上双击会格掉电脑硬盘吗？</summary>
+              <p>不会。内层主体是 AArch64 Android ELF（机器类型 <code>EM_AARCH64 = 183</code>，解释器 <code>/system/bin/linker64</code>），Windows x64 无法原生执行。外层 45 行 shell 也没有 Windows 命令分支。</p>
+            </details>
+            <details class="faq-row">
+              <summary>为什么净化版把分区擦除也删了，而不只是去掉上传？</summary>
+              <p>“只去掉上传但保留写零”的程序一旦在真机或模拟器跑起来依然会刷机毁数据。净化工程定位是安全的系统信息导出工具，所以把 <code>wipe_all_partitions</code> 和 <code>rm -rf</code> 一并移除。</p>
+            </details>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- 移动端侧边栏遮罩 -->
+  <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+  <!-- 原图弹窗 -->
+  <dialog class="poster-dialog" id="poster-dialog" aria-label="海报原图">
+    <div class="poster-dialog__bar">
+      <strong>原始海报</strong>
+      <button type="button" class="chip-btn" id="close-poster-dialog">关闭 ✕</button>
+    </div>
+    <div class="poster-dialog__body"><img id="dialog-poster-img" src="../assets/poster-horizontal.jpg" alt="张豪全防.sh 海报大图" /></div>
+  </dialog>
+
+  <!-- 液态玻璃参数调参台（与旧版一致） -->
+  <dialog class="tuner-dialog" id="tuner-dialog" aria-labelledby="v2-tuner-title">
+    <div class="tuner-shell">
+      <div class="tuner-head">
+        <div>
+          <strong id="v2-tuner-title">液态玻璃参数调参台</strong>
+          <p>实时生效，点“复制参数 JSON”后可粘贴到 v2/script.js 顶部固定为默认。</p>
+        </div>
+        <button type="button" class="chip-btn" id="close-tuner-btn">关闭 ✕</button>
+      </div>
+      <div class="tuner-body">
+        <div class="tuner-group">
+          <h4>材质与光影</h4>
+          <div class="slider-row"><label for="sl-material">材质磨砂程度 <output id="out-material">0.78</output></label><input type="range" id="sl-material" min="0" max="1" step="0.01" value="0.78" /></div>
+          <div class="slider-row"><label for="sl-frost">磨砂模糊度 <output id="out-frost">0.85</output></label><input type="range" id="sl-frost" min="0" max="1.6" step="0.05" value="0.85" /></div>
+          <div class="slider-row"><label for="sl-thickness">边缘厚度 <output id="out-thickness">1.00</output></label><input type="range" id="sl-thickness" min="0.3" max="2" step="0.05" value="1" /></div>
+          <div class="slider-row"><label for="sl-refraction">折射强度 <output id="out-refraction">1.05</output></label><input type="range" id="sl-refraction" min="0" max="2" step="0.05" value="1.05" /></div>
+          <div class="slider-row"><label for="sl-shine">高光亮度 <output id="out-shine">1.00</output></label><input type="range" id="sl-shine" min="0" max="2" step="0.05" value="1" /></div>
+        </div>
+        <div class="tuner-group">
+          <h4>手感与画质</h4>
+          <div class="slider-row"><label for="sl-elasticity">弹性强度 <output id="out-elasticity">1.00</output></label><input type="range" id="sl-elasticity" min="0" max="2" step="0.05" value="1" /></div>
+          <div class="slider-row"><label for="sl-opacity">镜片不透明度 <output id="out-opacity">1.00</output></label><input type="range" id="sl-opacity" min="0.2" max="1.6" step="0.05" value="1" /></div>
+          <div class="slider-row"><label for="sl-bg-dim">背景遮罩深浅 <output id="out-bg-dim">0.62</output></label><input type="range" id="sl-bg-dim" min="0.2" max="0.92" step="0.01" value="0.62" /></div>
+          <div class="select-row"><label for="sel-reflection">高光风格</label><select id="sel-reflection"><option value="soft">柔和微光</option><option value="subtle">低调微光</option><option value="crystal">晶莹高光</option></select></div>
+          <div class="select-row"><label for="sel-quality">画质档位</label><select id="sel-quality"><option value="auto">自动</option><option value="high">极致</option><option value="standard">均衡</option><option value="light">轻量</option></select></div>
+
+          <div class="switch-row"><label for="bgm-switch">背景音乐</label><input type="checkbox" id="bgm-switch" role="switch" checked aria-label="背景音乐开关" /></div>
+          <div class="slider-row"><label for="sl-bgm-volume">音乐音量 <output id="out-bgm-volume">40%</output></label><input type="range" id="sl-bgm-volume" min="0" max="0.8" step="0.01" value="0.4" /></div>
+          <div class="switch-row"><label for="motion-switch">减少动态效果</label><input type="checkbox" id="motion-switch" role="switch" aria-label="减少动态效果" /></div>
+        </div>
+      </div>
+      <div class="tuner-foot">
+        <button type="button" class="chip-btn" id="reset-params-btn">恢复默认</button>
+        <div class="tuner-foot__right">
+          <button type="button" class="chip-btn" id="copy-params-btn">复制参数 JSON</button>
+          <button type="button" class="chip-btn is-active" id="done-tuner-btn">完成</button>
+        </div>
+      </div>
+      <pre class="code-block tuner-preview" id="tuner-json-preview"></pre>
+    </div>
+  </dialog>
+
+  <audio id="bgm-audio" src="../assets/bgm.wav" loop preload="auto"></audio>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="../glass/qyin-glass.js"></script>
+  <script src="./script.js"></script>
+</body>
+</html>
